@@ -26,19 +26,19 @@ export function substituteVariables(
   if (!template) return "";
   const safeData = data || {};
 
-  // Derive "previous_output" from common upstream output fields
+  const deriveText = (val: unknown): string | null => {
+    if (typeof val === "string") return val;
+    if (typeof val === "number" || typeof val === "boolean") return String(val);
+    if (typeof val === "object" && val !== null) return JSON.stringify(val);
+    return null;
+  };
+
+  // Derive "previous_output" from common upstream output fields (supporting string, number, boolean, object)
   const previousOutput =
-    typeof safeData.result === "string"
-      ? safeData.result
-      : typeof safeData.output === "string"
-      ? safeData.output
-      : typeof safeData.text === "string"
-      ? safeData.text
-      : typeof safeData.result === "object" && safeData.result !== null
-      ? JSON.stringify(safeData.result)
-      : Object.keys(safeData).length > 0
-      ? JSON.stringify(safeData)
-      : "";
+    deriveText(safeData.result) ??
+    deriveText(safeData.output) ??
+    deriveText(safeData.text) ??
+    (Object.keys(safeData).length > 0 ? JSON.stringify(safeData) : "");
 
   const lookupValue = (key: string): unknown => {
     if (
@@ -52,9 +52,13 @@ export function substituteVariables(
       return previousOutput;
     }
 
-    // Resolve dot-notation nested properties (e.g. data.user.name)
+    // Resolve dot-notation nested properties safely avoiding Object prototype leaks
     const val = key.split(".").reduce((acc: unknown, k: string) => {
-      if (acc && typeof acc === "object" && k in (acc as Record<string, unknown>)) {
+      if (
+        acc &&
+        typeof acc === "object" &&
+        Object.prototype.hasOwnProperty.call(acc, k)
+      ) {
         return (acc as Record<string, unknown>)[k];
       }
       return undefined;
@@ -103,18 +107,18 @@ export async function handleIntegration(
   // If no body provided for POST/PUT/PATCH, construct default payload with previous output
   if (!processedBody && ["POST", "PUT", "PATCH"].includes(method)) {
     const safeData = input.data || {};
+    const deriveText = (val: unknown): string | null => {
+      if (typeof val === "string") return val;
+      if (typeof val === "number" || typeof val === "boolean") return String(val);
+      if (typeof val === "object" && val !== null) return JSON.stringify(val);
+      return null;
+    };
+
     const previousOutput =
-      typeof safeData.result === "string"
-        ? safeData.result
-        : typeof safeData.output === "string"
-        ? safeData.output
-        : typeof safeData.text === "string"
-        ? safeData.text
-        : typeof safeData.result === "object" && safeData.result !== null
-        ? JSON.stringify(safeData.result)
-        : Object.keys(safeData).length > 0
-        ? JSON.stringify(safeData)
-        : "";
+      deriveText(safeData.result) ??
+      deriveText(safeData.output) ??
+      deriveText(safeData.text) ??
+      (Object.keys(safeData).length > 0 ? JSON.stringify(safeData) : "");
 
     // Default payload compatible with Discord/Slack webhooks ({ content: "..." })
     processedBody = JSON.stringify({

@@ -163,4 +163,32 @@ describe("handleAIEngine", () => {
     );
     expect(result.output.result).toBe("AI Generated Response Content");
   });
+
+  it("should extract numeric (zero) and boolean upstream result values cleanly as prompt text", async () => {
+    const { ciphertext, iv } = encrypt("test-gemini-key");
+
+    vi.mocked(db.apiKey.findMany).mockResolvedValue([
+      {
+        id: "key-1",
+        userId: "user-123",
+        provider: "GEMINI",
+        encryptedKey: ciphertext,
+        iv: iv,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      } as any,
+    ]);
+
+    const result = await handleAIEngine({
+      nodeId: "node-numeric",
+      config: {
+        provider: "GEMINI",
+        model: "gemini-2.0-flash",
+      },
+      data: { result: 0 },
+      userId: "user-123",
+    });
+
+    expect(result.output.result).toBe("AI Generated Response Content");
+  });
 });

@@ -93,37 +93,30 @@ export async function handleAIEngine(
 
     if (!rawApiKey) {
       throw new Error(
-        "Failed to decrypt stored Gemini API key. Decryption key may have changed or key payload is corrupted. Please re-save your Gemini key in Settings -> API Keys."
+        `Failed to decrypt stored ${provider} API key. Decryption key may have changed or key payload is corrupted. Please re-save your ${provider} key in Settings -> API Keys.`
       );
     }
 
     // Extract prompt from upstream input data if present
+    const derivePromptCandidate = (val: unknown): string | null => {
+      if (typeof val === "string" && val.trim()) return val.trim();
+      if (typeof val === "number" || typeof val === "boolean") return String(val);
+      if (typeof val === "object" && val !== null) return JSON.stringify(val, null, 2);
+      return null;
+    };
+
     let promptText = "";
     if (configuredUserPrompt.trim()) {
       promptText = configuredUserPrompt;
-    } else if (typeof input.data?.result === "string" && input.data.result.trim()) {
-      promptText = input.data.result;
-    } else if (typeof input.data?.result === "object" && input.data.result !== null) {
-      promptText = JSON.stringify(input.data.result, null, 2);
-    } else if (
-      typeof input.data?.output === "string" &&
-      input.data.output.trim()
-    ) {
-      promptText = input.data.output;
-    } else if (typeof input.data?.output === "object" && input.data.output !== null) {
-      promptText = JSON.stringify(input.data.output, null, 2);
-    } else if (
-      typeof input.data?.text === "string" &&
-      input.data.text.trim()
-    ) {
-      promptText = input.data.text;
-    } else if (
-      typeof input.data?.prompt === "string" &&
-      input.data.prompt.trim()
-    ) {
-      promptText = input.data.prompt;
-    } else if (input.data && Object.keys(input.data).length > 0) {
-      promptText = JSON.stringify(input.data, null, 2);
+    } else if (input.data) {
+      promptText =
+        derivePromptCandidate(input.data.result) ??
+        derivePromptCandidate(input.data.output) ??
+        derivePromptCandidate(input.data.text) ??
+        derivePromptCandidate(input.data.prompt) ??
+        (Object.keys(input.data).length > 0
+          ? JSON.stringify(input.data, null, 2)
+          : "");
     }
 
     // Determine content prompt to send to Gemini

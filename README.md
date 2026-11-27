@@ -1,4 +1,4 @@
-﻿<div align="center">
+<div align="center">
 
 # orchestra.ai
 
@@ -232,6 +232,7 @@ orchestra-ai/
 
 | Commit | Fix |
 | :--- | :--- |
+| `bbd0154` | Support numeric & boolean upstream results (including zero) in variable substitution & AI prompts, guard against prototype pollution leaks, and add FAILED error badge to OutputNode |
 | `8ee5e2d` | Sort `nodeRuns` by stable `id` instead of nullable `startedAt` — prevents PENDING nodes floating to the top during live polling |
 | `24171c1` | Replace non-existent `gemini-3.6-flash` with `gemini-2.0-flash` across all 9 references (runtime, UI, templates, tests) |
 | `3250091` | Transition downstream PENDING nodes to `SKIPPED` on workflow failure so runs never hang in an ambiguous state |

@@ -1,6 +1,6 @@
 import React from "react";
 import { Handle, Position } from "reactflow";
-import { ArrowRightToLine, CheckCircle2 } from "lucide-react";
+import { ArrowRightToLine, CheckCircle2, AlertTriangle } from "lucide-react";
 import { CustomNode, useCanvasStore } from "@/store/canvasStore";
 
 export default function OutputNode({
@@ -70,6 +70,18 @@ export default function OutputNode({
             </div>
             <p className="font-mono text-[9px] leading-relaxed text-slate-300 line-clamp-2">
               {previewText}
+            </p>
+          </div>
+        )}
+
+        {runResult?.status === "FAILED" && (
+          <div className="pt-1.5 mt-1.5 border-t border-slate-800/80 space-y-0.5 rounded-lg border border-red-500/40 bg-red-950/30 p-1.5">
+            <div className="flex items-center space-x-1 text-[8px] font-bold text-red-400 uppercase tracking-widest">
+              <AlertTriangle className="h-2.5 w-2.5" />
+              <span>Error</span>
+            </div>
+            <p className="font-mono text-[9px] leading-relaxed text-red-300 line-clamp-2">
+              {runResult.errorMessage || "Output failed"}
             </p>
           </div>
         )}

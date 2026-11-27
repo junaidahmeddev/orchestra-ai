@@ -61,6 +61,19 @@ describe("Integration Node Variable Substitution (substituteVariables)", () => {
     const output = substituteVariables(template, undefined as any);
     expect(output).toBe('{"message": "Hello {{name}}"}');
   });
+
+  it("should substitute numeric (including zero) and boolean upstream result values cleanly into {{previous_output}}", () => {
+    expect(substituteVariables("Count: {{previous_output}}", { result: 0 })).toBe("Count: 0");
+    expect(substituteVariables("Total: {{previous_output}}", { result: 42 })).toBe("Total: 42");
+    expect(substituteVariables("Flag: {{previous_output}}", { result: false })).toBe("Flag: false");
+    expect(substituteVariables("Flag: {{previous_output}}", { result: true })).toBe("Flag: true");
+  });
+
+  it("should not leak Object prototype properties like {{toString}} or {{constructor}}", () => {
+    expect(substituteVariables("Value: {{toString}}", {})).toBe("Value: {{toString}}");
+    expect(substituteVariables("Value: {{constructor}}", {})).toBe("Value: {{constructor}}");
+    expect(substituteVariables("Value: {{valueOf}}", {})).toBe("Value: {{valueOf}}");
+  });
 });
 
 describe("Integration Node Handler (handleIntegration)", () => {
