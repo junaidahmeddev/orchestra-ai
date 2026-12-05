@@ -2,6 +2,7 @@ import React from "react";
 import { Handle, Position } from "reactflow";
 import { ArrowRightToLine, CheckCircle2, AlertTriangle } from "lucide-react";
 import { CustomNode, useCanvasStore } from "@/store/canvasStore";
+import { formatNodeOutputPreview } from "@/lib/nodeOutputPreview";
 
 export default function OutputNode({
   id,
@@ -15,23 +16,9 @@ export default function OutputNode({
   const nodeRunResults = useCanvasStore((state) => state.nodeRunResults);
   const runResult = nodeRunResults.get(id);
 
-  const getPreviewText = () => {
-    if (!runResult?.output) return "";
-    const out = runResult.output as Record<string, unknown>;
-
-    let text = "";
-    if (typeof out.result === "string") text = out.result;
-    else if (typeof out.text === "string") text = out.text;
-    else if (typeof out.output === "string") text = out.output;
-    else text = JSON.stringify(out);
-
-    if (text.length > 60) {
-      return text.slice(0, 60) + "...";
-    }
-    return text;
-  };
-
-  const previewText = getPreviewText();
+  const previewText = formatNodeOutputPreview(runResult?.output, {
+    maxLength: 60,
+  });
 
   return (
     <div

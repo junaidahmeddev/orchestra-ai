@@ -232,7 +232,8 @@ orchestra-ai/
 
 | Commit | Fix |
 | :--- | :--- |
-| `Fix` | Generate unique node and edge IDs per template instantiation (`instantiateTemplateCanvas`) to prevent cross-workflow `WorkflowNode` primary key collisions and cascade-delete bugs |
+| `Fix` | Fix node & sidebar output preview rendering for numeric (`0`), boolean (`false`), object, and empty HTTP 204 integration responses via shared `formatNodeOutputPreview` helper |
+| `20ec878` | Generate unique node and edge IDs per template instantiation (`instantiateTemplateCanvas`) to prevent cross-workflow `WorkflowNode` primary key collisions and cascade-delete bugs |
 | `39fb2f9` | Safely parse stringified canvasJson & normalize node types in runWorkflow, clear stale selectedNodeId & nodeRunResults in loadWorkflow, and sanitize workflow name in saveWorkflow |
 | `bbd0154` | Support numeric & boolean upstream results (including zero) in variable substitution & AI prompts, guard against prototype pollution leaks, and add FAILED error badge to OutputNode |
 | `8ee5e2d` | Sort `nodeRuns` by stable `id` instead of nullable `startedAt` — prevents PENDING nodes floating to the top during live polling |

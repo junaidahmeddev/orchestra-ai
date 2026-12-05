@@ -2,6 +2,7 @@ import React from "react";
 import { Handle, Position } from "reactflow";
 import { Code2, CheckCircle2, AlertTriangle } from "lucide-react";
 import { CustomNode, useCanvasStore } from "@/store/canvasStore";
+import { formatNodeOutputPreview } from "@/lib/nodeOutputPreview";
 
 export default function DataProcessorNode({
   id,
@@ -15,22 +16,9 @@ export default function DataProcessorNode({
   const nodeRunResults = useCanvasStore((state) => state.nodeRunResults);
   const runResult = id ? nodeRunResults.get(id) : undefined;
 
-  const getPreviewText = () => {
-    if (!runResult?.output) return "";
-    const out = runResult.output as Record<string, unknown>;
-
-    let text = "";
-    if (typeof out.result === "string") text = out.result;
-    else if (typeof out.result === "number" || typeof out.result === "boolean") text = String(out.result);
-    else text = JSON.stringify(out);
-
-    if (text.length > 50) {
-      return text.slice(0, 50) + "...";
-    }
-    return text;
-  };
-
-  const previewText = getPreviewText();
+  const previewText = formatNodeOutputPreview(runResult?.output, {
+    maxLength: 50,
+  });
 
   return (
     <div

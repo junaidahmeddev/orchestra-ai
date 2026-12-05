@@ -2,6 +2,7 @@
 
 import React from "react";
 import { useCanvasStore, NodeConfig, CustomNode } from "@/store/canvasStore";
+import { formatNodeOutputPreview } from "@/lib/nodeOutputPreview";
 import {
   Play,
   Sparkles,
@@ -178,17 +179,9 @@ export function RightSidebar({ className = "" }: SidebarProps) {
   };
 
   // Format node output for display
-  const getFormattedOutput = () => {
-    if (!runResult?.output) return null;
-    const outputObj = runResult.output as Record<string, unknown>;
-
-    if (typeof outputObj.result === "string") return outputObj.result;
-    if (typeof outputObj.text === "string") return outputObj.text;
-    if (typeof outputObj.output === "string") return outputObj.output;
-    return JSON.stringify(outputObj, null, 2);
-  };
-
-  const formattedOutputText = getFormattedOutput();
+  const formattedOutputText = runResult?.output
+    ? formatNodeOutputPreview(runResult.output, { pretty: true })
+    : null;
 
   return (
     <aside className={`w-full md:w-64 border-l border-slate-800/80 bg-[#0F172A]/90 md:bg-[#0F172A]/40 p-4 flex flex-col h-full overflow-y-auto shrink-0 z-10 backdrop-blur-xl custom-scrollbar ${className}`}>
