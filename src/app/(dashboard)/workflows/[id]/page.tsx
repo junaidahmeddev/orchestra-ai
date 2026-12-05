@@ -19,8 +19,7 @@ import {
 import { useCanvasStore, NodeRunResult } from "@/store/canvasStore";
 import FlowCanvas from "@/components/canvas/FlowCanvas";
 import { LeftSidebar, RightSidebar } from "@/components/canvas/Sidebar";
-import { topologicalSort } from "@/lib/engine/topologicalSort";
-import { EngineNode, EngineEdge, NodeType } from "@/lib/engine/types";
+import { validateWorkflowGraph } from "@/lib/engine/validateWorkflowGraph";
 
 interface RunPollResponse {
   id: string;
@@ -94,41 +93,7 @@ export default function WorkflowEditorPage() {
   };
 
   // Pre-Run Graph Validation helper
-  const getGraphValidation = (): { valid: boolean; reason?: string } => {
-    if (nodes.length === 0) {
-      return { valid: false, reason: "Canvas is empty. Add nodes to execute." };
-    }
-
-    const hasTriggerNode = nodes.some((n) => n.data.type === "TRIGGER");
-    if (!hasTriggerNode) {
-      return { valid: false, reason: "Workflow must have a Trigger node." };
-    }
-
-    try {
-      const engineNodes: EngineNode[] = nodes.map((n) => ({
-        id: n.id,
-        type: n.data.type as NodeType,
-        label: n.data.label,
-        config: n.data.config,
-      }));
-
-      const engineEdges: EngineEdge[] = edges.map((e) => ({
-        id: e.id,
-        source: e.source,
-        target: e.target,
-        sourceHandle: e.sourceHandle,
-        targetHandle: e.targetHandle,
-      }));
-
-      topologicalSort(engineNodes, engineEdges);
-      return { valid: true };
-    } catch (cycleErr: unknown) {
-      const msg = cycleErr instanceof Error ? cycleErr.message : String(cycleErr);
-      return { valid: false, reason: msg };
-    }
-  };
-
-  const validation = getGraphValidation();
+  const validation = validateWorkflowGraph(nodes, edges);
 
   const handleSave = async () => {
     try {
@@ -144,6 +109,11 @@ export default function WorkflowEditorPage() {
 
   const pollRunStatus = useCallback(
     (runId: string) => {
+      if (pollingRef.current) {
+        clearInterval(pollingRef.current);
+        pollingRef.current = null;
+      }
+
       pollingRef.current = setInterval(async () => {
         try {
           const res = await fetch(`/api/runs/${runId}`);
@@ -195,13 +165,13 @@ export default function WorkflowEditorPage() {
   const handleRunWorkflow = async () => {
     if (!validation.valid) return;
 
-    await saveWorkflow(id);
-
     setRunState("running");
     setRunError(null);
     setNodeStatuses(new Map());
 
     try {
+      await saveWorkflow(id);
+
       const res = await fetch(`/api/workflows/${id}/run`, {
         method: "POST",
       });
