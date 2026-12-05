@@ -254,6 +254,8 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
         nodes: parsedCanvas.nodes || [],
         edges: parsedCanvas.edges || [],
         workflowName: data.name || "Untitled Workflow",
+        selectedNodeId: null,
+        nodeRunResults: new Map(),
         isLoading: false,
       });
     } catch (err: unknown) {
@@ -265,6 +267,9 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
   saveWorkflow: async (workflowId) => {
     set({ isSaving: true, error: null });
     try {
+      const trimmedName = get().workflowName.trim() || "Untitled Workflow";
+      set({ workflowName: trimmedName });
+
       const canvasJson = {
         nodes: get().nodes,
         edges: get().edges,
@@ -276,7 +281,7 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          name: get().workflowName,
+          name: trimmedName,
           canvasJson,
         }),
       });

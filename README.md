@@ -232,6 +232,7 @@ orchestra-ai/
 
 | Commit | Fix |
 | :--- | :--- |
+| `Fix` | Safely parse stringified canvasJson & normalize node types in runWorkflow, clear stale selectedNodeId & nodeRunResults in loadWorkflow, and sanitize workflow name in saveWorkflow |
 | `bbd0154` | Support numeric & boolean upstream results (including zero) in variable substitution & AI prompts, guard against prototype pollution leaks, and add FAILED error badge to OutputNode |
 | `8ee5e2d` | Sort `nodeRuns` by stable `id` instead of nullable `startedAt` — prevents PENDING nodes floating to the top during live polling |
 | `24171c1` | Replace non-existent `gemini-3.6-flash` with `gemini-2.0-flash` across all 9 references (runtime, UI, templates, tests) |

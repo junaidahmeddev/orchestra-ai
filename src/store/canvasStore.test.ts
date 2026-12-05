@@ -89,4 +89,50 @@ describe("canvasStore (Zustand Unit Tests)", () => {
     expect(useCanvasStore.getState().workflowName).toBe("Original Title");
     expect(useCanvasStore.getState().error).toBe("Forbidden: You do not own this workflow");
   });
+
+  it("should reset selectedNodeId and nodeRunResults when loadWorkflow successfully loads", async () => {
+    useCanvasStore.setState({
+      selectedNodeId: "old-node-id",
+      nodeRunResults: new Map([
+        ["old-node-id", { id: "nr-1", nodeId: "old-node-id", status: "SUCCESS" }],
+      ]),
+    });
+
+    globalFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        id: "wf-new",
+        name: "Fresh Workflow",
+        canvasJson: { nodes: [], edges: [] },
+      }),
+    });
+
+    await useCanvasStore.getState().loadWorkflow("wf-new");
+
+    expect(useCanvasStore.getState().selectedNodeId).toBeNull();
+    expect(useCanvasStore.getState().nodeRunResults.size).toBe(0);
+    expect(useCanvasStore.getState().workflowName).toBe("Fresh Workflow");
+  });
+
+  it("should sanitize whitespace workflowName to Untitled Workflow when saving", async () => {
+    useCanvasStore.setState({ workflowName: "   " });
+
+    globalFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ id: "wf-123" }),
+    });
+
+    await useCanvasStore.getState().saveWorkflow("wf-123");
+
+    expect(useCanvasStore.getState().workflowName).toBe("Untitled Workflow");
+    expect(globalFetch).toHaveBeenCalledWith(
+      "/api/workflows/wf-123",
+      expect.objectContaining({
+        body: JSON.stringify({
+          name: "Untitled Workflow",
+          canvasJson: { nodes: [], edges: [] },
+        }),
+      })
+    );
+  });
 });

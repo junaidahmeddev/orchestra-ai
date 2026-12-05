@@ -63,19 +63,28 @@ export const runWorkflow = inngest.createFunction(
         throw new Error(`Workflow ${workflowId} not found`);
       }
 
-      const canvas = workflow.canvasJson as unknown as CanvasJson;
+      const rawCanvas = workflow.canvasJson;
+      const canvas = (
+        typeof rawCanvas === "string"
+          ? JSON.parse(rawCanvas)
+          : rawCanvas
+      ) as CanvasJson;
 
       if (!canvas || !canvas.nodes || canvas.nodes.length === 0) {
         throw new Error("Workflow has no nodes to execute");
       }
 
       // ── Step 3: Convert canvas shapes → engine types ──
-      const engineNodes: EngineNode[] = canvas.nodes.map((n) => ({
-        id: n.id,
-        type: n.data.type as NodeType,
-        label: n.data.label,
-        config: n.data.config,
-      }));
+      const engineNodes: EngineNode[] = canvas.nodes.map((n) => {
+        const rawType = n.data?.type || (n as unknown as { type?: string }).type || "TRIGGER";
+        const normalizedType = String(rawType).toUpperCase() as NodeType;
+        return {
+          id: n.id,
+          type: normalizedType,
+          label: n.data?.label || n.id,
+          config: (n.data?.config || {}) as Record<string, unknown>,
+        };
+      });
 
       const engineEdges: EngineEdge[] = (canvas.edges || []).map((e) => ({
         id: e.id,
