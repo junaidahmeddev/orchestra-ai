@@ -19,6 +19,53 @@ export interface WorkflowTemplate {
   };
 }
 
+function generateUniqueId(prefix: string): string {
+  if (typeof globalThis.crypto?.randomUUID === "function") {
+    return `${prefix}_${globalThis.crypto.randomUUID()}`;
+  }
+  return `${prefix}_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+}
+
+/**
+ * Clones a template's canvasJson with globally unique node and edge IDs
+ * so multiple workflows (across the same or different users) never collide
+ * on shared WorkflowNode primary keys during execution or deletion.
+ */
+export function instantiateTemplateCanvas(
+  canvasJson: WorkflowTemplate["canvasJson"]
+): WorkflowTemplate["canvasJson"] {
+  const nodeIdMap = new Map<string, string>();
+
+  const nodes: CustomNode[] = (canvasJson.nodes || []).map((node) => {
+    const newId = generateUniqueId("node");
+    nodeIdMap.set(node.id, newId);
+    return {
+      ...node,
+      id: newId,
+      position: { ...node.position },
+      data: {
+        ...node.data,
+        config: { ...(node.data?.config || {}) },
+      },
+    };
+  });
+
+  const edges: Edge[] = (canvasJson.edges || []).map((edge) => ({
+    ...edge,
+    id: generateUniqueId("edge"),
+    source: nodeIdMap.get(edge.source) ?? edge.source,
+    target: nodeIdMap.get(edge.target) ?? edge.target,
+  }));
+
+  return {
+    nodes,
+    edges,
+    viewport: canvasJson.viewport
+      ? { ...canvasJson.viewport }
+      : { x: 0, y: 0, zoom: 1 },
+  };
+}
+
 export const WORKFLOW_TEMPLATES: WorkflowTemplate[] = [
   {
     id: "template-customer-complaint",

@@ -18,7 +18,11 @@ import {
   ArrowRight,
   Workflow as WorkflowIcon,
 } from "lucide-react";
-import { WORKFLOW_TEMPLATES, WorkflowTemplate } from "@/lib/templates";
+import {
+  WORKFLOW_TEMPLATES,
+  WorkflowTemplate,
+  instantiateTemplateCanvas,
+} from "@/lib/templates";
 
 interface Workflow {
   id: string;
@@ -123,7 +127,7 @@ export default function WorkflowsListPage() {
         body: JSON.stringify({
           name: template.name,
           description: template.description,
-          canvasJson: template.canvasJson,
+          canvasJson: instantiateTemplateCanvas(template.canvasJson),
         }),
       });
 
