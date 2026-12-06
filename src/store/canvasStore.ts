@@ -102,6 +102,28 @@ const getDefaultConfig = (type: CustomNode["data"]["type"]): NodeConfig => {
   }
 };
 
+const pruneRemovedNodeState = (
+  nextNodes: CustomNode[],
+  prevSelectedId: string | null,
+  prevResults: Map<string, NodeRunResult>
+) => {
+  const survivingIds = new Set(nextNodes.map((n) => n.id));
+  const selectedNodeId =
+    prevSelectedId && !survivingIds.has(prevSelectedId) ? null : prevSelectedId;
+
+  let nodeRunResults = prevResults;
+  for (const key of prevResults.keys()) {
+    if (!survivingIds.has(key)) {
+      nodeRunResults = new Map(
+        Array.from(prevResults.entries()).filter(([id]) => survivingIds.has(id))
+      );
+      break;
+    }
+  }
+
+  return { selectedNodeId, nodeRunResults };
+};
+
 export const useCanvasStore = create<CanvasState>((set, get) => ({
   nodes: [],
   edges: [],
@@ -140,8 +162,16 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
   setNodeRunResults: (results) => set({ nodeRunResults: results }),
 
   onNodesChange: (changes) => {
+    const nextNodes = applyNodeChanges(changes, get().nodes) as CustomNode[];
+    const { selectedNodeId, nodeRunResults } = pruneRemovedNodeState(
+      nextNodes,
+      get().selectedNodeId,
+      get().nodeRunResults
+    );
     set({
-      nodes: applyNodeChanges(changes, get().nodes) as CustomNode[],
+      nodes: nextNodes,
+      selectedNodeId,
+      nodeRunResults,
     });
   },
 
@@ -222,13 +252,19 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
   },
 
   deleteNode: (nodeId) => {
+    const nextNodes = get().nodes.filter((node) => node.id !== nodeId);
+    const { selectedNodeId, nodeRunResults } = pruneRemovedNodeState(
+      nextNodes,
+      get().selectedNodeId,
+      get().nodeRunResults
+    );
     set({
-      nodes: get().nodes.filter((node) => node.id !== nodeId),
+      nodes: nextNodes,
       edges: get().edges.filter(
         (edge) => edge.source !== nodeId && edge.target !== nodeId
       ),
-      selectedNodeId:
-        get().selectedNodeId === nodeId ? null : get().selectedNodeId,
+      selectedNodeId,
+      nodeRunResults,
     });
   },
 

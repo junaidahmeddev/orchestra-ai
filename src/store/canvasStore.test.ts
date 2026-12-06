@@ -135,4 +135,44 @@ describe("canvasStore (Zustand Unit Tests)", () => {
       })
     );
   });
+
+  it("should clear selectedNodeId and prune nodeRunResults when a node is removed via onNodesChange", () => {
+    useCanvasStore.getState().addNode("TRIGGER", { x: 0, y: 0 });
+    useCanvasStore.getState().addNode("OUTPUT", { x: 200, y: 0 });
+    const [n1, n2] = useCanvasStore.getState().nodes;
+
+    useCanvasStore.setState({
+      selectedNodeId: n2!.id,
+      nodeRunResults: new Map([
+        [n1!.id, { id: "nr-1", nodeId: n1!.id, status: "SUCCESS" }],
+        [n2!.id, { id: "nr-2", nodeId: n2!.id, status: "SUCCESS" }],
+      ]),
+    });
+
+    // Simulate keyboard Delete/Backspace removal in React Flow
+    useCanvasStore.getState().onNodesChange([{ type: "remove", id: n2!.id }]);
+
+    expect(useCanvasStore.getState().nodes).toHaveLength(1);
+    expect(useCanvasStore.getState().selectedNodeId).toBeNull();
+    expect(useCanvasStore.getState().nodeRunResults.has(n2!.id)).toBe(false);
+    expect(useCanvasStore.getState().nodeRunResults.has(n1!.id)).toBe(true);
+  });
+
+  it("should prune deleted node entry from nodeRunResults when deleteNode is called", () => {
+    useCanvasStore.getState().addNode("TRIGGER", { x: 0, y: 0 });
+    useCanvasStore.getState().addNode("OUTPUT", { x: 200, y: 0 });
+    const [n1, n2] = useCanvasStore.getState().nodes;
+
+    useCanvasStore.setState({
+      nodeRunResults: new Map([
+        [n1!.id, { id: "nr-1", nodeId: n1!.id, status: "SUCCESS" }],
+        [n2!.id, { id: "nr-2", nodeId: n2!.id, status: "SUCCESS" }],
+      ]),
+    });
+
+    useCanvasStore.getState().deleteNode(n1!.id);
+
+    expect(useCanvasStore.getState().nodeRunResults.has(n1!.id)).toBe(false);
+    expect(useCanvasStore.getState().nodeRunResults.has(n2!.id)).toBe(true);
+  });
 });
