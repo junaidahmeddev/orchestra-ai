@@ -232,7 +232,8 @@ orchestra-ai/
 
 | Commit | Fix |
 | :--- | :--- |
-| `Fix` | Normalize node types in pre-run graph validation (`validateWorkflowGraph`), clear existing run polling interval before starting a new one, and catch save errors inside `handleRunWorkflow` |
+| `Fix` | Allow clearing AI `model` input in `Sidebar` (`??` instead of `\|\|`), normalize node types in `Sidebar`, and sanitize `model` & `temperature` in `aiEngine` |
+| `56b9249` | Normalize node types in pre-run graph validation (`validateWorkflowGraph`), clear existing run polling interval before starting a new one, and catch save errors inside `handleRunWorkflow` |
 | `4a8d262` | Fix node & sidebar output preview rendering for numeric (`0`), boolean (`false`), object, and empty HTTP 204 integration responses via shared `formatNodeOutputPreview` helper |
 | `20ec878` | Generate unique node and edge IDs per template instantiation (`instantiateTemplateCanvas`) to prevent cross-workflow `WorkflowNode` primary key collisions and cascade-delete bugs |
 | `39fb2f9` | Safely parse stringified canvasJson & normalize node types in runWorkflow, clear stale selectedNodeId & nodeRunResults in loadWorkflow, and sanitize workflow name in saveWorkflow |

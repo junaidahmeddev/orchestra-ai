@@ -167,6 +167,7 @@ export function RightSidebar({ className = "" }: SidebarProps) {
   }
 
   const { type, config, label } = selectedNode.data;
+  const resolvedType = (type || selectedNode.type || "").toUpperCase();
 
   const handleConfigChange = (key: keyof NodeConfig, value: unknown) => {
     updateNodeConfig(selectedNode.id, { [key]: value });
@@ -192,7 +193,7 @@ export function RightSidebar({ className = "" }: SidebarProps) {
             Properties
           </h3>
           <span className="text-xs font-semibold text-teal-400 uppercase tracking-wider">
-            {type.replace("_", " ")}
+            {(resolvedType || "NODE").replace("_", " ")}
           </span>
         </div>
         <button
@@ -254,7 +255,7 @@ export function RightSidebar({ className = "" }: SidebarProps) {
           </div>
 
           {/* Dynamic configuration options based on Node Type */}
-          {type === "TRIGGER" && (
+          {resolvedType === "TRIGGER" && (
             <div className="space-y-4">
               <div className="space-y-2">
                 <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-widest">
@@ -273,7 +274,7 @@ export function RightSidebar({ className = "" }: SidebarProps) {
             </div>
           )}
 
-          {type === "AI_ENGINE" && (
+          {resolvedType === "AI_ENGINE" && (
             <div className="space-y-4">
               <div className="space-y-2">
                 <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-widest">
@@ -296,8 +297,9 @@ export function RightSidebar({ className = "" }: SidebarProps) {
                 </label>
                 <input
                   type="text"
-                  className="w-full rounded-xl border border-zinc-800/80 bg-zinc-950 px-3.5 py-2.5 text-sm font-mono text-zinc-200 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500/30 transition-all"
-                  value={config.model || "gemini-2.0-flash"}
+                  placeholder="gemini-2.0-flash"
+                  className="w-full rounded-xl border border-zinc-800/80 bg-zinc-950 px-3.5 py-2.5 text-sm font-mono text-zinc-200 placeholder-zinc-600 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500/30 transition-all"
+                  value={config.model ?? "gemini-2.0-flash"}
                   onChange={(e) => handleConfigChange("model", e.target.value)}
                 />
               </div>
@@ -336,7 +338,7 @@ export function RightSidebar({ className = "" }: SidebarProps) {
             </div>
           )}
 
-          {type === "DATA_PROCESSOR" && (
+          {resolvedType === "DATA_PROCESSOR" && (
             <div className="space-y-4">
               <div className="space-y-2">
                 <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-widest">
@@ -366,7 +368,7 @@ export function RightSidebar({ className = "" }: SidebarProps) {
             </div>
           )}
 
-          {type === "INTEGRATION" && (
+          {resolvedType === "INTEGRATION" && (
             <div className="space-y-4">
               <div className="space-y-2">
                 <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-widest">
@@ -437,7 +439,7 @@ export function RightSidebar({ className = "" }: SidebarProps) {
             </div>
           )}
 
-          {type === "OUTPUT" && (
+          {resolvedType === "OUTPUT" && (
             <div className="space-y-4">
               <div className="space-y-2">
                 <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-widest">

@@ -16,10 +16,19 @@ export async function handleAIEngine(
   input: NodeHandlerInput
 ): Promise<NodeHandlerOutput> {
   const provider = input.config.provider || "GEMINI";
-  const modelName = input.config.model || "gemini-2.0-flash";
+  const modelName =
+    String(input.config.model ?? "").trim() || "gemini-2.0-flash";
   const rawSystemPrompt = (input.config.systemPrompt || "") as string;
   const rawUserPrompt = ((input.config.userPrompt || input.config.prompt || "") as string);
-  const temperature = (input.config.temperature as number) ?? 0.7;
+  const rawTemp: unknown = input.config.temperature;
+  const parsedTemp = Number(rawTemp);
+  const temperature =
+    rawTemp !== undefined &&
+    rawTemp !== null &&
+    String(rawTemp).trim() !== "" &&
+    Number.isFinite(parsedTemp)
+      ? parsedTemp
+      : 0.7;
 
   // Validate user session context
   if (!input.userId) {

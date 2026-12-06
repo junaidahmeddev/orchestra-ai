@@ -191,4 +191,48 @@ describe("handleAIEngine", () => {
 
     expect(result.output.result).toBe("AI Generated Response Content");
   });
+
+  it("should trim model name, fallback on blank model, and sanitize temperature values", async () => {
+    const { ciphertext, iv } = encrypt("test-gemini-key");
+
+    vi.mocked(db.apiKey.findMany).mockResolvedValue([
+      {
+        id: "key-1",
+        userId: "user-123",
+        provider: "GEMINI",
+        encryptedKey: ciphertext,
+        iv: iv,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      } as any,
+    ]);
+
+    const blankModelRes = await handleAIEngine({
+      nodeId: "node-blank-model",
+      config: {
+        provider: "GEMINI",
+        model: "   ",
+        temperature: 0,
+      },
+      data: { result: "Test" },
+      userId: "user-123",
+    });
+
+    expect(blankModelRes.output.model).toBe("gemini-2.0-flash");
+    expect(blankModelRes.output.temperature).toBe(0);
+
+    const nanTempRes = await handleAIEngine({
+      nodeId: "node-nan-temp",
+      config: {
+        provider: "GEMINI",
+        model: "  gemini-2.0-flash  ",
+        temperature: Number.NaN,
+      },
+      data: { result: "Test" },
+      userId: "user-123",
+    });
+
+    expect(nanTempRes.output.model).toBe("gemini-2.0-flash");
+    expect(nanTempRes.output.temperature).toBe(0.7);
+  });
 });
