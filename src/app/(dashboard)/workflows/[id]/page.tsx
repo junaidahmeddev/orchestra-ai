@@ -57,7 +57,7 @@ export default function WorkflowEditorPage() {
     setNodeRunResults,
     isLoading,
     isSaving,
-    error,
+    loadError,
   } = useCanvasStore();
 
   useEffect(() => {
@@ -209,7 +209,7 @@ export default function WorkflowEditorPage() {
     );
   }
 
-  if (error) {
+  if (loadError) {
     return (
       <div className="flex h-screen items-center justify-center bg-[#090D16] text-slate-100 p-4">
         <div className="flex flex-col items-center space-y-4 max-w-md text-center bg-slate-900 border border-slate-800 p-6 sm:p-8 rounded-2xl shadow-2xl">
@@ -219,7 +219,7 @@ export default function WorkflowEditorPage() {
               Error Loading Workflow
             </h2>
             <p className="text-xs text-slate-400 mt-2 leading-relaxed">
-              {error}
+              {loadError}
             </p>
           </div>
           <button

@@ -55,6 +55,7 @@ interface CanvasState {
   isLoading: boolean;
   isSaving: boolean;
   error: string | null;
+  loadError: string | null;
 
   setNodes: (nodes: CustomNode[]) => void;
   setEdges: (edges: Edge[]) => void;
@@ -133,6 +134,7 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
   isLoading: false,
   isSaving: false,
   error: null,
+  loadError: null,
 
   setNodes: (nodes) => set({ nodes }),
   setEdges: (edges) => set({ edges }),
@@ -271,7 +273,7 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
   selectNode: (nodeId) => set({ selectedNodeId: nodeId }),
 
   loadWorkflow: async (workflowId) => {
-    set({ isLoading: true, error: null });
+    set({ isLoading: true, error: null, loadError: null });
     try {
       const res = await fetch(`/api/workflows/${workflowId}`);
       if (!res.ok) {
@@ -293,10 +295,12 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
         selectedNodeId: null,
         nodeRunResults: new Map(),
         isLoading: false,
+        loadError: null,
       });
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
-      set({ error: msg || "Error loading workflow", isLoading: false });
+      const message = msg || "Error loading workflow";
+      set({ error: message, loadError: message, isLoading: false });
     }
   },
 

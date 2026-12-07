@@ -17,6 +17,7 @@ describe("canvasStore (Zustand Unit Tests)", () => {
       isLoading: false,
       isSaving: false,
       error: null,
+      loadError: null,
     });
   });
 
@@ -174,5 +175,39 @@ describe("canvasStore (Zustand Unit Tests)", () => {
 
     expect(useCanvasStore.getState().nodeRunResults.has(n1!.id)).toBe(false);
     expect(useCanvasStore.getState().nodeRunResults.has(n2!.id)).toBe(true);
+  });
+
+  it("should set loadError only on loadWorkflow failures and keep loadError null on saveWorkflow failures", async () => {
+    globalFetch.mockResolvedValueOnce({
+      ok: false,
+      json: async () => ({ error: "Database write error" }),
+    });
+
+    await expect(
+      useCanvasStore.getState().saveWorkflow("wf-123")
+    ).rejects.toThrow("Database write error");
+
+    expect(useCanvasStore.getState().error).toBe("Database write error");
+    expect(useCanvasStore.getState().loadError).toBeNull();
+
+    globalFetch.mockResolvedValueOnce({
+      ok: false,
+      json: async () => ({}),
+    });
+
+    await useCanvasStore.getState().loadWorkflow("wf-missing");
+    expect(useCanvasStore.getState().loadError).toBe("Failed to fetch workflow");
+
+    globalFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        id: "wf-ok",
+        name: "Recovered",
+        canvasJson: { nodes: [], edges: [] },
+      }),
+    });
+
+    await useCanvasStore.getState().loadWorkflow("wf-ok");
+    expect(useCanvasStore.getState().loadError).toBeNull();
   });
 });
