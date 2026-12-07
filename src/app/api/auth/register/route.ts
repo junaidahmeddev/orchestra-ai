@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { hash } from "bcryptjs";
+import { parseJsonBody } from "@/lib/parseJsonBody";
 import * as z from "zod";
 
 const registerSchema = z.object({
@@ -11,10 +12,11 @@ const registerSchema = z.object({
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
-    
+    const parsed = await parseJsonBody(req);
+    if (!parsed.ok) return parsed.response;
+
     // Validate request body
-    const result = registerSchema.safeParse(body);
+    const result = registerSchema.safeParse(parsed.data);
     if (!result.success) {
       return NextResponse.json(
         { error: result.error.issues[0]?.message || "Invalid inputs" },

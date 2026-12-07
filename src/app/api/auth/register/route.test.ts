@@ -89,6 +89,19 @@ describe("POST /api/auth/register (Integration Tests)", () => {
     expect(data.message).toBe("User registered successfully");
     expect(db.user.create).toHaveBeenCalledTimes(1);
   });
+
+  it("should return 400 when request body contains malformed JSON", async () => {
+    const req = new Request("http://localhost:3000/api/auth/register", {
+      method: "POST",
+      body: "{bad-json",
+    });
+
+    const res = await POST(req);
+    const data = await res.json();
+
+    expect(res.status).toBe(400);
+    expect(data.error).toBe("Invalid JSON payload");
+  });
 });
 
 describe("NextAuth Credentials Authorize (Login Flow Integration Tests)", () => {

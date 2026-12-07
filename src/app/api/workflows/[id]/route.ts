@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { Prisma } from "@prisma/client";
+import { parseJsonBody } from "@/lib/parseJsonBody";
 import * as z from "zod";
 
 export const dynamic = "force-dynamic";
@@ -80,8 +81,10 @@ export async function PUT(req: Request, { params }: RouteParams) {
       );
     }
 
-    const body = await req.json();
-    const result = updateWorkflowSchema.safeParse(body);
+    const parsed = await parseJsonBody(req);
+    if (!parsed.ok) return parsed.response;
+
+    const result = updateWorkflowSchema.safeParse(parsed.data);
 
     if (!result.success) {
       return NextResponse.json(

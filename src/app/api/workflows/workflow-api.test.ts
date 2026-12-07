@@ -257,5 +257,39 @@ describe("Workflow CRUD API Routes (Integration Tests)", () => {
       expect(data.message).toBe("Workflow deleted successfully");
       expect(db.$transaction).toHaveBeenCalledTimes(1);
     });
+
+    it("should return 400 Bad Request for malformed JSON on POST and PUT", async () => {
+      vi.mocked(getServerSession).mockResolvedValueOnce(mockSession);
+      const createReq = new Request("http://localhost:3000/api/workflows", {
+        method: "POST",
+        body: "{invalid-json",
+      });
+      const createRes = await createWorkflow(createReq);
+      const createData = await createRes.json();
+      expect(createRes.status).toBe(400);
+      expect(createData.error).toBe("Invalid JSON payload");
+
+      vi.mocked(getServerSession).mockResolvedValueOnce(mockSession);
+      vi.mocked(db.workflow.findUnique).mockResolvedValueOnce({
+        id: "wf-new-777",
+        name: "AI Summarizer",
+        description: null,
+        canvasJson: {},
+        isActive: true,
+        userId: "owner-user-777",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+      const updateReq = new Request("http://localhost:3000/api/workflows/wf-new-777", {
+        method: "PUT",
+        body: "{invalid-json",
+      });
+      const updateRes = await updateWorkflow(updateReq, {
+        params: { id: "wf-new-777" },
+      });
+      const updateData = await updateRes.json();
+      expect(updateRes.status).toBe(400);
+      expect(updateData.error).toBe("Invalid JSON payload");
+    });
   });
 });

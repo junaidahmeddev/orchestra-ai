@@ -232,7 +232,8 @@ orchestra-ai/
 
 | Commit | Fix |
 | :--- | :--- |
-| `Fix` | Clear stale `selectedNodeId` and prune `nodeRunResults` when nodes are deleted via keyboard (`onNodesChange`) or `deleteNode` in `canvasStore` |
+| `Fix` | Return `400 Bad Request` instead of `500` on malformed JSON request bodies across workflow, API key, and registration routes via shared `parseJsonBody` helper |
+| `93c1b80` | Clear stale `selectedNodeId` and prune `nodeRunResults` when nodes are deleted via keyboard (`onNodesChange`) or `deleteNode` in `canvasStore` |
 | `534bb98` | Allow clearing AI `model` input in `Sidebar` (`??` instead of `\|\|`), normalize node types in `Sidebar`, and sanitize `model` & `temperature` in `aiEngine` |
 | `56b9249` | Normalize node types in pre-run graph validation (`validateWorkflowGraph`), clear existing run polling interval before starting a new one, and catch save errors inside `handleRunWorkflow` |
 | `4a8d262` | Fix node & sidebar output preview rendering for numeric (`0`), boolean (`false`), object, and empty HTTP 204 integration responses via shared `formatNodeOutputPreview` helper |
