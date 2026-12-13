@@ -101,7 +101,21 @@ export async function handleIntegration(
   }
 
   // Substitute variable placeholders in endpoint URL and body template
-  const processedEndpoint = substituteVariables(endpoint, input.data);
+  const processedEndpoint = substituteVariables(endpoint, input.data).trim();
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(processedEndpoint);
+  } catch {
+    throw new Error(
+      `Invalid Integration Endpoint URL "${processedEndpoint}". Please provide a valid http:// or https:// URL.`
+    );
+  }
+  if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
+    throw new Error(
+      `Unsupported Integration URL protocol "${parsedUrl.protocol}". Only http:// and https:// endpoints are allowed.`
+    );
+  }
+
   let processedBody = rawBody ? substituteVariables(rawBody, input.data) : "";
 
   // If no body provided for POST/PUT/PATCH, construct default payload with previous output
@@ -127,9 +141,11 @@ export async function handleIntegration(
     });
   }
 
+  const hasBody = !["GET", "HEAD"].includes(method) && Boolean(processedBody);
+
   const headers: Record<string, string> = {
-    "Content-Type": "application/json",
     "User-Agent": "Orchestra-AI/1.0",
+    ...(hasBody ? { "Content-Type": "application/json" } : {}),
   };
 
   // HMAC-SHA256 Cryptographic Payload Signing (Zero-Trust Proof)
@@ -154,11 +170,15 @@ export async function handleIntegration(
     headers["X-Orchestra-Signature"] = signature;
   }
 
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 30000);
+
   try {
     const response = await fetch(processedEndpoint, {
       method,
       headers,
-      body: ["GET", "HEAD"].includes(method) || !processedBody ? undefined : processedBody,
+      body: hasBody ? processedBody : undefined,
+      signal: controller.signal,
     });
 
     const responseText = await response.text();
@@ -200,7 +220,14 @@ export async function handleIntegration(
       },
     };
   } catch (error: unknown) {
-    const errorMessage = error instanceof Error ? error.message : String(error);
+    const errorMessage =
+      error instanceof Error && error.name === "AbortError"
+        ? "Request timed out after 30 seconds"
+        : error instanceof Error
+        ? error.message
+        : String(error);
     throw new Error(`Integration webhook dispatch failed: ${errorMessage}`);
+  } finally {
+    clearTimeout(timeoutId);
   }
 }

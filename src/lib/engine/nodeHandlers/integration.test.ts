@@ -175,4 +175,58 @@ describe("Integration Node Handler (handleIntegration)", () => {
       output: {},
     });
   });
+
+  it("should reject invalid or non-HTTP endpoint URLs without calling fetch", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+
+    await expect(
+      handleIntegration({
+        nodeId: "node-invalid-url",
+        config: { method: "POST", endpoint: "not-a-valid-url" },
+        data: {},
+      })
+    ).rejects.toThrow(/Invalid Integration Endpoint URL/i);
+
+    await expect(
+      handleIntegration({
+        nodeId: "node-file-url",
+        config: { method: "GET", endpoint: "file:///etc/passwd" },
+        data: {},
+      })
+    ).rejects.toThrow(/Only http:\/\/ and https:\/\/ endpoints are allowed/i);
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("should omit Content-Type header and body on GET requests", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      statusText: "OK",
+      text: async () => '{"items": []}',
+    } as Response);
+
+    await handleIntegration({
+      nodeId: "node-get-1",
+      config: {
+        method: "GET",
+        endpoint: "https://api.example.com/items?q={{query}}",
+        body: '{"ignored": true}',
+      },
+      data: { query: "test" },
+    });
+
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "https://api.example.com/items?q=test",
+      expect.objectContaining({
+        method: "GET",
+        body: undefined,
+      })
+    );
+    const headers = (fetchSpy.mock.calls[0]?.[1]?.headers || {}) as Record<
+      string,
+      string
+    >;
+    expect(headers["Content-Type"]).toBeUndefined();
+  });
 });
