@@ -14,6 +14,7 @@ import ReactFlow, {
 import "reactflow/dist/style.css";
 
 import { useCanvasStore, CustomNode } from "@/store/canvasStore";
+import { resolveCanvasNodeType } from "@/lib/engine/validateWorkflowGraph";
 import TriggerNode from "./nodes/TriggerNode";
 import AIEngineNode from "./nodes/AIEngineNode";
 import DataProcessorNode from "./nodes/DataProcessorNode";
@@ -171,6 +172,13 @@ export default function FlowCanvas({ nodeStatuses }: FlowCanvasProps) {
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}
+        isValidConnection={(connection) =>
+          Boolean(
+            connection.source &&
+              connection.target &&
+              connection.source !== connection.target
+          )
+        }
         onInit={setReactFlowInstance}
         onDrop={onDrop}
         onDragOver={onDragOver}
@@ -200,7 +208,7 @@ export default function FlowCanvas({ nodeStatuses }: FlowCanvasProps) {
         {/* Styled Minimap */}
         <MiniMap
           nodeColor={(n) => {
-            const type = n.data?.type;
+            const type = resolveCanvasNodeType(n);
             if (type === "TRIGGER") return "#f59e0b";
             if (type === "AI_ENGINE") return "#6366f1";
             if (type === "DATA_PROCESSOR") return "#3b82f6";

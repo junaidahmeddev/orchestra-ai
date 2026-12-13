@@ -210,4 +210,41 @@ describe("canvasStore (Zustand Unit Tests)", () => {
     await useCanvasStore.getState().loadWorkflow("wf-ok");
     expect(useCanvasStore.getState().loadError).toBeNull();
   });
+
+  it("should ignore self-loop and incomplete connections in onConnect while adding valid edges", () => {
+    useCanvasStore.getState().addNode("TRIGGER", { x: 0, y: 0 });
+    useCanvasStore.getState().addNode("OUTPUT", { x: 200, y: 0 });
+    const [n1, n2] = useCanvasStore.getState().nodes;
+
+    useCanvasStore.getState().onConnect({
+      source: n1!.id,
+      target: n1!.id,
+      sourceHandle: null,
+      targetHandle: null,
+    });
+    expect(useCanvasStore.getState().edges).toHaveLength(0);
+
+    useCanvasStore.getState().onConnect({
+      source: null,
+      target: n2!.id,
+      sourceHandle: null,
+      targetHandle: null,
+    });
+    expect(useCanvasStore.getState().edges).toHaveLength(0);
+
+    useCanvasStore.getState().onConnect({
+      source: n1!.id,
+      target: n2!.id,
+      sourceHandle: null,
+      targetHandle: null,
+    });
+    expect(useCanvasStore.getState().edges).toHaveLength(1);
+    expect(useCanvasStore.getState().edges[0]).toEqual(
+      expect.objectContaining({
+        source: n1!.id,
+        target: n2!.id,
+        animated: true,
+      })
+    );
+  });
 });

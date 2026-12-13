@@ -184,6 +184,14 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
   },
 
   onConnect: (connection) => {
+    if (
+      !connection.source ||
+      !connection.target ||
+      connection.source === connection.target
+    ) {
+      return;
+    }
+
     set({
       edges: addEdge(
         { ...connection, animated: true, style: { stroke: "#14b8a6" } },

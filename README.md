@@ -232,7 +232,8 @@ orchestra-ai/
 
 | Commit | Fix |
 | :--- | :--- |
-| `Fix` | Validate `http`/`https` endpoint URLs, omit `Content-Type` on bodyless `GET`/`HEAD` requests, and enforce a 30s `AbortController` timeout in `handleIntegration` |
+| `Fix` | Prevent self-loop and incomplete edge connections in `canvasStore.onConnect` & `FlowCanvas`, and normalize `MiniMap` node colors via `resolveCanvasNodeType` |
+| `9b263db` | Validate `http`/`https` endpoint URLs, omit `Content-Type` on bodyless `GET`/`HEAD` requests, and enforce a 30s `AbortController` timeout in `handleIntegration` |
 | `dcbeb9f` | Scope fatal full-screen editor error state to `loadError` so transient save/rename failures do not unmount the workflow canvas |
 | `dd06fe1` | Return `400 Bad Request` instead of `500` on malformed JSON request bodies across workflow, API key, and registration routes via shared `parseJsonBody` helper |
 | `93c1b80` | Clear stale `selectedNodeId` and prune `nodeRunResults` when nodes are deleted via keyboard (`onNodesChange`) or `deleteNode` in `canvasStore` |
