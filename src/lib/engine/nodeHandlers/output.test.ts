@@ -80,4 +80,15 @@ describe("handleOutput", () => {
     expect(res.output.result).toEqual({});
     expect(res.output.isFinalOutput).toBe(true);
   });
+
+  it("should fall through empty string result to text/output and trim format whitespace", async () => {
+    const res = await handleOutput({
+      nodeId: "out-fallback",
+      config: { format: "  PLAIN_TEXT  " },
+      data: { result: "", text: "Recovered text payload" },
+    });
+
+    expect(res.output.format).toBe("plain_text");
+    expect(res.output.result).toBe("Recovered text payload");
+  });
 });

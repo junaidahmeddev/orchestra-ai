@@ -232,7 +232,8 @@ orchestra-ai/
 
 | Commit | Fix |
 | :--- | :--- |
-| `Fix` | Prevent self-loop and incomplete edge connections in `canvasStore.onConnect` & `FlowCanvas`, and normalize `MiniMap` node colors via `resolveCanvasNodeType` |
+| `Fix` | Fall through empty-string `result` to `text`/`output` and normalize `format` whitespace in `handleOutput` |
+| `4594d80` | Prevent self-loop and incomplete edge connections in `canvasStore.onConnect` & `FlowCanvas`, and normalize `MiniMap` node colors via `resolveCanvasNodeType` |
 | `9b263db` | Validate `http`/`https` endpoint URLs, omit `Content-Type` on bodyless `GET`/`HEAD` requests, and enforce a 30s `AbortController` timeout in `handleIntegration` |
 | `dcbeb9f` | Scope fatal full-screen editor error state to `loadError` so transient save/rename failures do not unmount the workflow canvas |
 | `dd06fe1` | Return `400 Bad Request` instead of `500` on malformed JSON request bodies across workflow, API key, and registration routes via shared `parseJsonBody` helper |

@@ -9,16 +9,24 @@
 import { NodeHandlerInput, NodeHandlerOutput } from "../types";
 
 export async function handleOutput(input: NodeHandlerInput): Promise<NodeHandlerOutput> {
-  const format = (input.config.format || "json").toLowerCase();
+  const format = String(input.config?.format || "json")
+    .trim()
+    .toLowerCase();
 
   const safeData = input.data || {};
 
   const extractMainText = (data: Record<string, unknown>): string | null => {
-    const candidate = data.result ?? data.text ?? data.output;
-    if (candidate !== undefined && candidate !== null) {
-      if (typeof candidate === "string") return candidate;
-      if (typeof candidate === "number" || typeof candidate === "boolean") return String(candidate);
-      if (typeof candidate === "object") return JSON.stringify(candidate, null, 2);
+    for (const candidate of [data.result, data.text, data.output]) {
+      if (typeof candidate === "string") {
+        if (candidate.length > 0) return candidate;
+        continue;
+      }
+      if (typeof candidate === "number" || typeof candidate === "boolean") {
+        return String(candidate);
+      }
+      if (typeof candidate === "object" && candidate !== null) {
+        return JSON.stringify(candidate, null, 2);
+      }
     }
     return null;
   };
