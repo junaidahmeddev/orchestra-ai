@@ -232,7 +232,8 @@ orchestra-ai/
 
 | Commit | Fix |
 | :--- | :--- |
-| `Fix` | Fall through empty-string `result` to `text`/`output` and normalize `format` whitespace in `handleOutput` |
+| `Fix` | Strictly validate 64-char hex `ENCRYPTION_KEY` (trimming surrounding whitespace) and 32-char hex IVs in `encryption.ts` instead of relying on permissive `Buffer.from(..., "hex")` |
+| `e6779d8` | Fall through empty-string `result` to `text`/`output` and normalize `format` whitespace in `handleOutput` |
 | `4594d80` | Prevent self-loop and incomplete edge connections in `canvasStore.onConnect` & `FlowCanvas`, and normalize `MiniMap` node colors via `resolveCanvasNodeType` |
 | `9b263db` | Validate `http`/`https` endpoint URLs, omit `Content-Type` on bodyless `GET`/`HEAD` requests, and enforce a 30s `AbortController` timeout in `handleIntegration` |
 | `dcbeb9f` | Scope fatal full-screen editor error state to `loadError` so transient save/rename failures do not unmount the workflow canvas |

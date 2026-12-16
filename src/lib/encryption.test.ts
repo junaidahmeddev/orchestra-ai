@@ -65,4 +65,21 @@ describe("encryption (AES-256 Unit Tests)", () => {
     expect(maskApiKey("short")).toBe("••••••••");
     expect(maskApiKey("")).toBe("");
   });
+
+  it("should trim surrounding whitespace on ENCRYPTION_KEY and reject keys or IVs with trailing non-hex garbage", () => {
+    process.env.ENCRYPTION_KEY = `  ${TEST_KEY}  `;
+    const encrypted = encrypt("secret-with-padded-env-key");
+    expect(decrypt(encrypted.ciphertext, encrypted.iv)).toBe(
+      "secret-with-padded-env-key"
+    );
+
+    expect(() =>
+      decrypt(encrypted.ciphertext, `${encrypted.iv}ZZZZ`)
+    ).toThrow("Invalid IV length for AES-256-CBC decryption");
+
+    process.env.ENCRYPTION_KEY = `${TEST_KEY}ZZZZ`;
+    expect(() => encrypt("should-fail")).toThrow(
+      "ENCRYPTION_KEY must be a 32-byte (256-bit) 64-character hex string."
+    );
+  });
 });

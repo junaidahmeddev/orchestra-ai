@@ -5,23 +5,22 @@ import crypto from "crypto";
  * Key must be a 64-character hex string representing a 32-byte (256-bit) secret.
  */
 function getEncryptionKey(): Buffer {
-  const hexKey = process.env.ENCRYPTION_KEY;
+  const rawKey = process.env.ENCRYPTION_KEY;
 
-  if (!hexKey) {
+  if (!rawKey || !rawKey.trim()) {
     throw new Error(
       "ENCRYPTION_KEY is not defined in environment variables."
     );
   }
 
-  const keyBuffer = Buffer.from(hexKey, "hex");
-
-  if (keyBuffer.length !== 32) {
+  const hexKey = rawKey.trim();
+  if (!/^[0-9a-fA-F]{64}$/.test(hexKey)) {
     throw new Error(
-      `ENCRYPTION_KEY must be a 32-byte (256-bit) hex string (got ${keyBuffer.length} bytes).`
+      "ENCRYPTION_KEY must be a 32-byte (256-bit) 64-character hex string."
     );
   }
 
-  return keyBuffer;
+  return Buffer.from(hexKey, "hex");
 }
 
 /**
@@ -55,11 +54,13 @@ export function decrypt(ciphertext: string, ivHex: string): string {
   }
 
   const key = getEncryptionKey();
-  const iv = Buffer.from(ivHex, "hex");
+  const cleanIvHex = ivHex.trim();
 
-  if (iv.length !== 16) {
+  if (!/^[0-9a-fA-F]{32}$/.test(cleanIvHex)) {
     throw new Error("Invalid IV length for AES-256-CBC decryption");
   }
+
+  const iv = Buffer.from(cleanIvHex, "hex");
 
   try {
     const decipher = crypto.createDecipheriv("aes-256-cbc", key, iv);
