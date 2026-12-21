@@ -229,4 +229,34 @@ describe("Integration Node Handler (handleIntegration)", () => {
     >;
     expect(headers["Content-Type"]).toBeUndefined();
   });
+
+  it("should fall through empty-string result to output/text for {{previous_output}} and default POST body", async () => {
+    expect(
+      substituteVariables("Msg: {{previous_output}}", {
+        result: "",
+        text: "Recovered AI output",
+      })
+    ).toBe("Msg: Recovered AI output");
+
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      statusText: "OK",
+      text: async () => '{"ok": true}',
+    } as Response);
+
+    const res = await handleIntegration({
+      nodeId: "node-empty-result-fallback",
+      config: {
+        method: "POST",
+        endpoint: "https://example.com/webhook",
+      },
+      data: { result: "", output: "Fallback output value" },
+    });
+
+    expect(res.output.sentBody).toEqual({
+      content: "Fallback output value",
+      output: { result: "", output: "Fallback output value" },
+    });
+  });
 });

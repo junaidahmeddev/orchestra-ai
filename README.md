@@ -232,7 +232,8 @@ orchestra-ai/
 
 | Commit | Fix |
 | :--- | :--- |
-| `Fix` | Normalize `language` case, reject unsupported languages, and fall back to `"return input;"` for whitespace-only code in `handleDataProcessor` |
+| `Fix` | Skip empty-string `result` short-circuit in `substituteVariables` & default webhook payload via shared `derivePreviousOutput` helper in `integration.ts` |
+| `9e4a5b6` | Normalize `language` case, reject unsupported languages, and fall back to `"return input;"` for whitespace-only code in `handleDataProcessor` |
 | `d199918` | Strictly validate 64-char hex `ENCRYPTION_KEY` (trimming surrounding whitespace) and 32-char hex IVs in `encryption.ts` instead of relying on permissive `Buffer.from(..., "hex")` |
 | `e6779d8` | Fall through empty-string `result` to `text`/`output` and normalize `format` whitespace in `handleOutput` |
 | `4594d80` | Prevent self-loop and incomplete edge connections in `canvasStore.onConnect` & `FlowCanvas`, and normalize `MiniMap` node colors via `resolveCanvasNodeType` |

@@ -16,6 +16,28 @@
 import crypto from "crypto";
 import { NodeHandlerInput, NodeHandlerOutput } from "../types";
 
+function deriveText(val: unknown): string | null {
+  if (typeof val === "string") {
+    return val.length > 0 ? val : null;
+  }
+  if (typeof val === "number" || typeof val === "boolean") {
+    return String(val);
+  }
+  if (typeof val === "object" && val !== null) {
+    return JSON.stringify(val);
+  }
+  return null;
+}
+
+function derivePreviousOutput(safeData: Record<string, unknown>): string {
+  return (
+    deriveText(safeData.result) ??
+    deriveText(safeData.output) ??
+    deriveText(safeData.text) ??
+    (Object.keys(safeData).length > 0 ? JSON.stringify(safeData) : "")
+  );
+}
+
 /**
  * Replaces placeholders like {{previous_output}} or {{result}} with upstream data.
  */
@@ -26,19 +48,7 @@ export function substituteVariables(
   if (!template) return "";
   const safeData = data || {};
 
-  const deriveText = (val: unknown): string | null => {
-    if (typeof val === "string") return val;
-    if (typeof val === "number" || typeof val === "boolean") return String(val);
-    if (typeof val === "object" && val !== null) return JSON.stringify(val);
-    return null;
-  };
-
-  // Derive "previous_output" from common upstream output fields (supporting string, number, boolean, object)
-  const previousOutput =
-    deriveText(safeData.result) ??
-    deriveText(safeData.output) ??
-    deriveText(safeData.text) ??
-    (Object.keys(safeData).length > 0 ? JSON.stringify(safeData) : "");
+  const previousOutput = derivePreviousOutput(safeData);
 
   const lookupValue = (key: string): unknown => {
     if (
@@ -121,18 +131,7 @@ export async function handleIntegration(
   // If no body provided for POST/PUT/PATCH, construct default payload with previous output
   if (!processedBody && ["POST", "PUT", "PATCH"].includes(method)) {
     const safeData = input.data || {};
-    const deriveText = (val: unknown): string | null => {
-      if (typeof val === "string") return val;
-      if (typeof val === "number" || typeof val === "boolean") return String(val);
-      if (typeof val === "object" && val !== null) return JSON.stringify(val);
-      return null;
-    };
-
-    const previousOutput =
-      deriveText(safeData.result) ??
-      deriveText(safeData.output) ??
-      deriveText(safeData.text) ??
-      (Object.keys(safeData).length > 0 ? JSON.stringify(safeData) : "");
+    const previousOutput = derivePreviousOutput(safeData);
 
     // Default payload compatible with Discord/Slack webhooks ({ content: "..." })
     processedBody = JSON.stringify({
