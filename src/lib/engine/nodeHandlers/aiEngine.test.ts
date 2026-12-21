@@ -235,4 +235,47 @@ describe("handleAIEngine", () => {
     expect(nanTempRes.output.model).toBe("gemini-2.0-flash");
     expect(nanTempRes.output.temperature).toBe(0.7);
   });
+
+  it("should normalize lowercase/padded provider and clamp out-of-range temperature to [0, 2]", async () => {
+    const { ciphertext, iv } = encrypt("AIzaSy-test-gemini-key");
+
+    vi.mocked(db.apiKey.findMany).mockResolvedValue([
+      {
+        id: "key-1",
+        userId: "user-123",
+        provider: "GEMINI",
+        encryptedKey: ciphertext,
+        iv,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      } as any,
+    ]);
+
+    const lowRes = await handleAIEngine({
+      nodeId: "node-low-temp",
+      config: {
+        provider: " gemini " as any,
+        model: "gemini-2.0-flash",
+        temperature: -1.5,
+      },
+      data: { result: "Hello" },
+      userId: "user-123",
+    });
+
+    expect(lowRes.output.provider).toBe("GEMINI");
+    expect(lowRes.output.temperature).toBe(0);
+
+    const highRes = await handleAIEngine({
+      nodeId: "node-high-temp",
+      config: {
+        provider: "gemini" as any,
+        model: "gemini-2.0-flash",
+        temperature: 5,
+      },
+      data: { result: "Hello" },
+      userId: "user-123",
+    });
+
+    expect(highRes.output.temperature).toBe(2);
+  });
 });

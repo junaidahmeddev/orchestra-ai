@@ -15,7 +15,9 @@ import { substituteVariables } from "./integration";
 export async function handleAIEngine(
   input: NodeHandlerInput
 ): Promise<NodeHandlerOutput> {
-  const provider = input.config.provider || "GEMINI";
+  const provider = String(input.config.provider || "GEMINI")
+    .trim()
+    .toUpperCase();
   const modelName =
     String(input.config.model ?? "").trim() || "gemini-2.0-flash";
   const rawSystemPrompt = (input.config.systemPrompt || "") as string;
@@ -24,10 +26,10 @@ export async function handleAIEngine(
   const parsedTemp = Number(rawTemp);
   const temperature =
     rawTemp !== undefined &&
-    rawTemp !== null &&
-    String(rawTemp).trim() !== "" &&
-    Number.isFinite(parsedTemp)
-      ? parsedTemp
+      rawTemp !== null &&
+      String(rawTemp).trim() !== "" &&
+      Number.isFinite(parsedTemp)
+      ? Math.min(2, Math.max(0, parsedTemp))
       : 0.7;
 
   // Validate user session context
@@ -132,8 +134,8 @@ export async function handleAIEngine(
     const finalPrompt = promptText.trim()
       ? promptText.trim()
       : systemPrompt.trim()
-      ? "Execute instructions according to system prompt."
-      : "Hello! Summarize the status of this AI Engine node workflow step.";
+        ? "Execute instructions according to system prompt."
+        : "Hello! Summarize the status of this AI Engine node workflow step.";
 
     try {
       const genAI = new GoogleGenerativeAI(rawApiKey);
