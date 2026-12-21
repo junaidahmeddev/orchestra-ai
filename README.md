@@ -232,7 +232,8 @@ orchestra-ai/
 
 | Commit | Fix |
 | :--- | :--- |
-| `Fix` | Normalize `provider` casing/whitespace and clamp `temperature` to `[0, 2]` in `handleAIEngine` |
+| `Fix` | Validate `canvasJson` node/edge arrays, reject malformed JSON strings cleanly, and check supported node handlers upfront in `runWorkflow` (`parseWorkflowCanvas`) |
+| `eeed14d` | Normalize `provider` casing/whitespace and clamp `temperature` to `[0, 2]` in `handleAIEngine` |
 | `ebdae37` | Skip empty-string `result` short-circuit in `substituteVariables` & default webhook payload via shared `derivePreviousOutput` helper in `integration.ts` |
 | `9e4a5b6` | Normalize `language` case, reject unsupported languages, and fall back to `"return input;"` for whitespace-only code in `handleDataProcessor` |
 | `d199918` | Strictly validate 64-char hex `ENCRYPTION_KEY` (trimming surrounding whitespace) and 32-char hex IVs in `encryption.ts` instead of relying on permissive `Buffer.from(..., "hex")` |

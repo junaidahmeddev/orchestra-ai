@@ -38,6 +38,56 @@ interface CanvasJson {
   edges: CanvasEdge[];
 }
 
+export function parseWorkflowCanvas(rawCanvas: unknown): {
+  engineNodes: EngineNode[];
+  engineEdges: EngineEdge[];
+} {
+  let canvas: CanvasJson | null = null;
+  if (typeof rawCanvas === "string") {
+    try {
+      canvas = JSON.parse(rawCanvas) as CanvasJson;
+    } catch {
+      throw new Error("Invalid workflow canvas JSON");
+    }
+  } else if (rawCanvas && typeof rawCanvas === "object") {
+    canvas = rawCanvas as CanvasJson;
+  }
+
+  if (!canvas || !Array.isArray(canvas.nodes) || canvas.nodes.length === 0) {
+    throw new Error("Workflow has no nodes to execute");
+  }
+
+  const engineNodes: EngineNode[] = canvas.nodes.map((n) => {
+    const rawType =
+      n.data?.type || (n as unknown as { type?: string }).type || "TRIGGER";
+    const normalizedType = String(rawType).trim().toUpperCase() as NodeType;
+
+    if (!Object.prototype.hasOwnProperty.call(nodeHandlerRegistry, normalizedType)) {
+      throw new Error(
+        `Unsupported or missing handler for node type "${normalizedType}"`
+      );
+    }
+
+    return {
+      id: n.id,
+      type: normalizedType,
+      label: n.data?.label || n.id,
+      config: (n.data?.config || {}) as Record<string, unknown>,
+    };
+  });
+
+  const rawEdges = Array.isArray(canvas.edges) ? canvas.edges : [];
+  const engineEdges: EngineEdge[] = rawEdges.map((e) => ({
+    id: e.id,
+    source: e.source,
+    target: e.target,
+    sourceHandle: e.sourceHandle,
+    targetHandle: e.targetHandle,
+  }));
+
+  return { engineNodes, engineEdges };
+}
+
 export const runWorkflow = inngest.createFunction(
   { id: "run-workflow", name: "Run Workflow DAG" },
   { event: "workflow/run.requested" },
@@ -63,36 +113,10 @@ export const runWorkflow = inngest.createFunction(
         throw new Error(`Workflow ${workflowId} not found`);
       }
 
-      const rawCanvas = workflow.canvasJson;
-      const canvas = (
-        typeof rawCanvas === "string"
-          ? JSON.parse(rawCanvas)
-          : rawCanvas
-      ) as CanvasJson;
-
-      if (!canvas || !canvas.nodes || canvas.nodes.length === 0) {
-        throw new Error("Workflow has no nodes to execute");
-      }
-
-      // ── Step 3: Convert canvas shapes → engine types ──
-      const engineNodes: EngineNode[] = canvas.nodes.map((n) => {
-        const rawType = n.data?.type || (n as unknown as { type?: string }).type || "TRIGGER";
-        const normalizedType = String(rawType).toUpperCase() as NodeType;
-        return {
-          id: n.id,
-          type: normalizedType,
-          label: n.data?.label || n.id,
-          config: (n.data?.config || {}) as Record<string, unknown>,
-        };
-      });
-
-      const engineEdges: EngineEdge[] = (canvas.edges || []).map((e) => ({
-        id: e.id,
-        source: e.source,
-        target: e.target,
-        sourceHandle: e.sourceHandle,
-        targetHandle: e.targetHandle,
-      }));
+      // ── Step 3: Parse canvas & convert shapes → engine types ──
+      const { engineNodes, engineEdges } = parseWorkflowCanvas(
+        workflow.canvasJson
+      );
 
       // ── Step 4: Topological sort (detects cycles) ──
       const sortedNodes = topologicalSort(engineNodes, engineEdges);
