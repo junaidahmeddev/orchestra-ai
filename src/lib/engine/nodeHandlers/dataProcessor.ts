@@ -38,9 +38,13 @@ export async function handleDataProcessor(
 ): Promise<NodeHandlerOutput> {
   const { config, data } = input;
 
+  const language = String(config.language || "javascript")
+    .trim()
+    .toLowerCase();
+
   // Python is not supported via isolated-vm (it only runs V8/JS).
   // A separate microservice would be needed for Python sandboxing.
-  if (config.language === "python") {
+  if (language === "python") {
     throw new Error(
       "Python execution is not yet supported. " +
       "The Data Processor sandbox currently supports JavaScript only. " +
@@ -48,7 +52,16 @@ export async function handleDataProcessor(
     );
   }
 
-  const userCode = config.code || "return input;";
+  if (language !== "javascript" && language !== "js") {
+    throw new Error(
+      `Unsupported language "${language}" in Data Processor. Only JavaScript is supported.`
+    );
+  }
+
+  const userCode =
+    typeof config.code === "string" && config.code.trim()
+      ? config.code
+      : "return input;";
 
   // Create a fresh V8 isolate with a memory ceiling
   const isolate = new ivm.Isolate({ memoryLimit: MEMORY_LIMIT_MB });

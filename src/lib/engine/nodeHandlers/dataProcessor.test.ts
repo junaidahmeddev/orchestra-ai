@@ -78,4 +78,31 @@ describe("handleDataProcessor (isolated-vm Sandbox Unit Tests)", () => {
     expect(result.output.executedSuccessfully).toBe(true);
     expect(result.output.result).toBe(0);
   });
+
+  it("should reject Python regardless of casing, reject unsupported languages, and fallback on whitespace-only code", async () => {
+    await expect(
+      handleDataProcessor({
+        nodeId: "node-dp-py",
+        config: { language: "Python" as any, code: "print(1)" },
+        data: {},
+      })
+    ).rejects.toThrow(/Python execution is not yet supported/i);
+
+    await expect(
+      handleDataProcessor({
+        nodeId: "node-dp-ruby",
+        config: { language: "ruby" as any, code: "puts 1" },
+        data: {},
+      })
+    ).rejects.toThrow(/Unsupported language/i);
+
+    const blankCodeResult = await handleDataProcessor({
+      nodeId: "node-dp-blank",
+      config: { language: "JAVASCRIPT" as any, code: "   \n  " },
+      data: { ok: true },
+    });
+
+    expect(blankCodeResult.output.executedSuccessfully).toBe(true);
+    expect(blankCodeResult.output.result).toEqual({ ok: true });
+  });
 });
