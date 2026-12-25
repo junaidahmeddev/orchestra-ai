@@ -232,7 +232,8 @@ orchestra-ai/
 
 | Commit | Fix |
 | :--- | :--- |
-| `Fix` | Deduplicate parent IDs and strip `__proto__`/`constructor`/`prototype` keys when merging upstream node outputs in `runWorkflow` (`mergeUpstreamInputs`) |
+| `Fix` | Handle unavailable/rejected `navigator.clipboard` safely (`copyTextToClipboard`) and reset stale `copied`/`showRawJson` state & timers when switching nodes in `RightSidebar` |
+| `c90fc80` | Deduplicate parent IDs and strip `__proto__`/`constructor`/`prototype` keys when merging upstream node outputs in `runWorkflow` (`mergeUpstreamInputs`) |
 | `001afdc` | Validate `canvasJson` node/edge arrays, reject malformed JSON strings cleanly, and check supported node handlers upfront in `runWorkflow` (`parseWorkflowCanvas`) |
 | `eeed14d` | Normalize `provider` casing/whitespace and clamp `temperature` to `[0, 2]` in `handleAIEngine` |
 | `ebdae37` | Skip empty-string `result` short-circuit in `substituteVariables` & default webhook payload via shared `derivePreviousOutput` helper in `integration.ts` |

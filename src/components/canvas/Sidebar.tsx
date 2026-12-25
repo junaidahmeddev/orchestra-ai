@@ -3,6 +3,7 @@
 import React from "react";
 import { useCanvasStore, NodeConfig, CustomNode } from "@/store/canvasStore";
 import { formatNodeOutputPreview } from "@/lib/nodeOutputPreview";
+import { copyTextToClipboard } from "@/lib/clipboard";
 import {
   Play,
   Sparkles,
@@ -150,6 +151,25 @@ export function RightSidebar({ className = "" }: SidebarProps) {
   const [activeTab, setActiveTab] = React.useState<"config" | "result">("config");
   const [showRawJson, setShowRawJson] = React.useState(false);
   const [copied, setCopied] = React.useState(false);
+  const copyTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  React.useEffect(() => {
+    setShowRawJson(false);
+    setCopied(false);
+    if (copyTimerRef.current) {
+      clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = null;
+    }
+  }, [selectedNodeId]);
+
+  React.useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) {
+        clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const selectedNode = nodes.find((n: CustomNode) => n.id === selectedNodeId);
   const runResult = selectedNode ? nodeRunResults.get(selectedNode.id) : undefined;
@@ -166,17 +186,25 @@ export function RightSidebar({ className = "" }: SidebarProps) {
     );
   }
 
-  const { type, config, label } = selectedNode.data;
+  const { type, config = {}, label = "" } = selectedNode.data || {};
   const resolvedType = (type || selectedNode.type || "").toUpperCase();
 
   const handleConfigChange = (key: keyof NodeConfig, value: unknown) => {
     updateNodeConfig(selectedNode.id, { [key]: value });
   };
 
-  const handleCopyOutput = (text: string) => {
-    navigator.clipboard.writeText(text);
+  const handleCopyOutput = async (text: string) => {
+    const didCopy = await copyTextToClipboard(text);
+    if (!didCopy) return;
+
+    if (copyTimerRef.current) {
+      clearTimeout(copyTimerRef.current);
+    }
     setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    copyTimerRef.current = setTimeout(() => {
+      setCopied(false);
+      copyTimerRef.current = null;
+    }, 2000);
   };
 
   // Format node output for display
