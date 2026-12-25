@@ -88,6 +88,40 @@ export function parseWorkflowCanvas(rawCanvas: unknown): {
   return { engineNodes, engineEdges };
 }
 
+const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+/**
+ * Merges outputs from all unique upstream parent nodes into a single input
+ * object (also scoped by parent node ID), guarding against prototype mutation
+ * from untrusted JSON outputs (e.g. external webhook responses).
+ */
+export function mergeUpstreamInputs(
+  parentIds: Iterable<string>,
+  nodeOutputs: Map<string, Record<string, unknown>>
+): Record<string, unknown> {
+  const mergedInput: Record<string, unknown> = {};
+  const seenParents = new Set<string>();
+
+  for (const parentId of parentIds) {
+    if (seenParents.has(parentId) || UNSAFE_KEYS.has(parentId)) {
+      continue;
+    }
+    seenParents.add(parentId);
+
+    const parentOutput = nodeOutputs.get(parentId);
+    if (!parentOutput) continue;
+
+    for (const [key, value] of Object.entries(parentOutput)) {
+      if (!UNSAFE_KEYS.has(key)) {
+        mergedInput[key] = value;
+      }
+    }
+    mergedInput[parentId] = parentOutput;
+  }
+
+  return mergedInput;
+}
+
 export const runWorkflow = inngest.createFunction(
   { id: "run-workflow", name: "Run Workflow DAG" },
   { event: "workflow/run.requested" },
@@ -175,16 +209,9 @@ export const runWorkflow = inngest.createFunction(
         });
 
         try {
-          // Gather upstream data: merge outputs from all parents
+          // Gather upstream data: merge outputs from all unique parents
           const upstreamNodeIds = incomingEdges.get(node.id) || [];
-          const mergedInput: Record<string, unknown> = {};
-          for (const parentId of upstreamNodeIds) {
-            const parentOutput = nodeOutputs.get(parentId);
-            if (parentOutput) {
-              Object.assign(mergedInput, parentOutput);
-              mergedInput[parentId] = parentOutput;
-            }
-          }
+          const mergedInput = mergeUpstreamInputs(upstreamNodeIds, nodeOutputs);
 
           // Look up the handler for this node type
           const handler = nodeHandlerRegistry[node.type];

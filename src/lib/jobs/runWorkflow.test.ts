@@ -5,7 +5,7 @@ vi.mock("./inngestClient", () => ({
   inngest: { createFunction: vi.fn(() => ({})) },
 }));
 
-import { parseWorkflowCanvas } from "./runWorkflow";
+import { parseWorkflowCanvas, mergeUpstreamInputs } from "./runWorkflow";
 
 describe("parseWorkflowCanvas (runWorkflow)", () => {
   it("should parse stringified canvasJson, normalize node types, and default missing edges", () => {
@@ -53,5 +53,39 @@ describe("parseWorkflowCanvas (runWorkflow)", () => {
         edges: [],
       })
     ).toThrow('Unsupported or missing handler for node type "CUSTOMNODE"');
+  });
+});
+
+describe("mergeUpstreamInputs (runWorkflow)", () => {
+  it("should merge and scope parent outputs while deduplicating duplicate parent IDs", () => {
+    const outputs = new Map<string, Record<string, unknown>>([
+      ["node-1", { result: "Hello", count: 1 }],
+      ["node-2", { summary: "World" }],
+    ]);
+
+    const merged = mergeUpstreamInputs(["node-1", "node-1", "node-2"], outputs);
+    expect(merged).toEqual({
+      result: "Hello",
+      count: 1,
+      "node-1": { result: "Hello", count: 1 },
+      summary: "World",
+      "node-2": { summary: "World" },
+    });
+  });
+
+  it("should ignore __proto__, constructor, and prototype keys to prevent prototype mutation", () => {
+    const untrustedOutput = JSON.parse(
+      '{"result": "ok", "__proto__": {"polluted": true}, "constructor": "bad"}'
+    ) as Record<string, unknown>;
+    const outputs = new Map<string, Record<string, unknown>>([
+      ["node-api", untrustedOutput],
+    ]);
+
+    const merged = mergeUpstreamInputs(["node-api"], outputs);
+    expect(merged.result).toBe("ok");
+    expect((merged as { polluted?: boolean }).polluted).toBeUndefined();
+    expect(Object.prototype.hasOwnProperty.call(merged, "constructor")).toBe(
+      false
+    );
   });
 });
