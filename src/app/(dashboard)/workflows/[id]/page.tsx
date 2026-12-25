@@ -39,6 +39,8 @@ export default function WorkflowEditorPage() {
   const [nodeStatuses, setNodeStatuses] = React.useState<Map<string, string>>(new Map());
   const [runError, setRunError] = React.useState<string | null>(null);
   const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const runTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Mobile Workspace Navigation State
   const [mobileTab, setMobileTab] = useState<"palette" | "canvas" | "properties">("canvas");
@@ -76,11 +78,17 @@ export default function WorkflowEditorPage() {
     setTitleInput(workflowName);
   }, [workflowName]);
 
-  // Cleanup polling on unmount
+  // Cleanup polling and status timers on unmount
   useEffect(() => {
     return () => {
       if (pollingRef.current) {
         clearInterval(pollingRef.current);
+      }
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+      }
+      if (runTimerRef.current) {
+        clearTimeout(runTimerRef.current);
       }
     };
   }, []);
@@ -95,15 +103,40 @@ export default function WorkflowEditorPage() {
   // Pre-Run Graph Validation helper
   const validation = validateWorkflowGraph(nodes, edges);
 
+  const scheduleSaveReset = () => {
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current);
+    }
+    saveTimerRef.current = setTimeout(() => {
+      setSaveStatus("idle");
+      saveTimerRef.current = null;
+    }, 3000);
+  };
+
+  const scheduleRunReset = useCallback((delayMs: number) => {
+    if (runTimerRef.current) {
+      clearTimeout(runTimerRef.current);
+    }
+    runTimerRef.current = setTimeout(() => {
+      setRunState("idle");
+      setRunError(null);
+      runTimerRef.current = null;
+    }, delayMs);
+  }, []);
+
   const handleSave = async () => {
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
     try {
       setSaveStatus("idle");
       await saveWorkflow(id);
       setSaveStatus("success");
-      setTimeout(() => setSaveStatus("idle"), 3000);
+      scheduleSaveReset();
     } catch {
       setSaveStatus("error");
-      setTimeout(() => setSaveStatus("idle"), 3000);
+      scheduleSaveReset();
     }
   };
 
@@ -117,7 +150,18 @@ export default function WorkflowEditorPage() {
       pollingRef.current = setInterval(async () => {
         try {
           const res = await fetch(`/api/runs/${runId}`);
-          if (!res.ok) return;
+          if (!res.ok) {
+            if (res.status === 401 || res.status === 403 || res.status === 404) {
+              if (pollingRef.current) {
+                clearInterval(pollingRef.current);
+                pollingRef.current = null;
+              }
+              setRunState("failed");
+              setRunError("Workflow run is no longer accessible.");
+              scheduleRunReset(5000);
+            }
+            return;
+          }
 
           const data: RunPollResponse = await res.json();
 
@@ -144,14 +188,11 @@ export default function WorkflowEditorPage() {
 
             if (data.status === "SUCCESS") {
               setRunState("success");
-              setTimeout(() => setRunState("idle"), 4000);
+              scheduleRunReset(4000);
             } else {
               setRunState("failed");
               setRunError(data.errorMessage || "Workflow execution failed");
-              setTimeout(() => {
-                setRunState("idle");
-                setRunError(null);
-              }, 5000);
+              scheduleRunReset(5000);
             }
           }
         } catch {
@@ -159,12 +200,16 @@ export default function WorkflowEditorPage() {
         }
       }, 1000);
     },
-    [setNodeRunResults]
+    [scheduleRunReset, setNodeRunResults]
   );
 
   const handleRunWorkflow = async () => {
     if (!validation.valid) return;
 
+    if (runTimerRef.current) {
+      clearTimeout(runTimerRef.current);
+      runTimerRef.current = null;
+    }
     setRunState("running");
     setRunError(null);
     setNodeStatuses(new Map());
@@ -189,10 +234,7 @@ export default function WorkflowEditorPage() {
       setRunState("failed");
       const msg = err instanceof Error ? err.message : String(err);
       setRunError(msg);
-      setTimeout(() => {
-        setRunState("idle");
-        setRunError(null);
-      }, 5000);
+      scheduleRunReset(5000);
     }
   };
 

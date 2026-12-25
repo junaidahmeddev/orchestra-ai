@@ -232,7 +232,8 @@ orchestra-ai/
 
 | Commit | Fix |
 | :--- | :--- |
-| `Fix` | Handle unavailable/rejected `navigator.clipboard` safely (`copyTextToClipboard`) and reset stale `copied`/`showRawJson` state & timers when switching nodes in `RightSidebar` |
+| `Fix` | Clear stale `saveStatus`/`runState` reset timers across rapid actions & unmount, and stop run polling on terminal `401`/`403`/`404` responses in `WorkflowEditorPage` |
+| `9d20149` | Handle unavailable/rejected `navigator.clipboard` safely (`copyTextToClipboard`) and reset stale `copied`/`showRawJson` state & timers when switching nodes in `RightSidebar` |
 | `c90fc80` | Deduplicate parent IDs and strip `__proto__`/`constructor`/`prototype` keys when merging upstream node outputs in `runWorkflow` (`mergeUpstreamInputs`) |
 | `001afdc` | Validate `canvasJson` node/edge arrays, reject malformed JSON strings cleanly, and check supported node handlers upfront in `runWorkflow` (`parseWorkflowCanvas`) |
 | `eeed14d` | Normalize `provider` casing/whitespace and clamp `temperature` to `[0, 2]` in `handleAIEngine` |
