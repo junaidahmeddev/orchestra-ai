@@ -20,6 +20,7 @@ import { useCanvasStore, NodeRunResult } from "@/store/canvasStore";
 import FlowCanvas from "@/components/canvas/FlowCanvas";
 import { LeftSidebar, RightSidebar } from "@/components/canvas/Sidebar";
 import { validateWorkflowGraph } from "@/lib/engine/validateWorkflowGraph";
+import { resolveWorkflowTitleUpdate } from "@/lib/workflowTitle";
 
 interface RunPollResponse {
   id: string;
@@ -95,8 +96,13 @@ export default function WorkflowEditorPage() {
 
   const handleTitleSubmit = () => {
     setIsEditingTitle(false);
-    if (titleInput.trim() !== workflowName) {
-      updateWorkflowName(id, titleInput);
+    const { nextName, shouldSave } = resolveWorkflowTitleUpdate(
+      titleInput,
+      workflowName
+    );
+    setTitleInput(nextName);
+    if (shouldSave) {
+      updateWorkflowName(id, nextName);
     }
   };
 
@@ -306,6 +312,10 @@ export default function WorkflowEditorPage() {
                   onBlur={handleTitleSubmit}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") handleTitleSubmit();
+                    if (e.key === "Escape") {
+                      setTitleInput(workflowName);
+                      setIsEditingTitle(false);
+                    }
                   }}
                   autoFocus
                   className="w-full rounded-lg border border-cyan-500/60 bg-slate-950 px-2 py-0.5 text-xs sm:text-base font-bold text-slate-100 focus:outline-none focus:ring-2 focus:ring-cyan-500/30"
