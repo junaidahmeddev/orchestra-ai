@@ -100,4 +100,15 @@ describe("topologicalSort (Unit Tests)", () => {
     const sorted = topologicalSort(nodes, duplicateEdges);
     expect(sorted.map((n) => n.id)).toEqual(["node-1", "node-2"]);
   });
+
+  it("should throw a clear duplicate node ID error instead of a false CycleDetectedError", () => {
+    const duplicateNodes: EngineNode[] = [
+      { id: "node-1", type: "TRIGGER", label: "Trigger", config: {} },
+      { id: "node-1", type: "OUTPUT", label: "Duplicate", config: {} },
+    ];
+
+    expect(() => topologicalSort(duplicateNodes, [])).toThrow(
+      'Duplicate node ID "node-1" detected in workflow graph.'
+    );
+  });
 });

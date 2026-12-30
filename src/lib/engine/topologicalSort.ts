@@ -52,6 +52,11 @@ export function topologicalSort(
 
   // Initialize every node with in-degree 0 and an empty adjacency list
   for (const node of nodes) {
+    if (inDegree.has(node.id)) {
+      throw new Error(
+        `Duplicate node ID "${node.id}" detected in workflow graph.`
+      );
+    }
     adjacencyList.set(node.id, []);
     inDegree.set(node.id, 0);
   }
