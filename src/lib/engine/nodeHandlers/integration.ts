@@ -64,6 +64,9 @@ export function substituteVariables(
 
     // Resolve dot-notation nested properties safely avoiding Object prototype leaks
     const val = key.split(".").reduce((acc: unknown, k: string) => {
+      if (k === "__proto__" || k === "constructor" || k === "prototype") {
+        return undefined;
+      }
       if (
         acc &&
         typeof acc === "object" &&

@@ -232,7 +232,8 @@ orchestra-ai/
 
 | Commit | Fix |
 | :--- | :--- |
-| `Fix` | Reject duplicate node IDs explicitly in `topologicalSort` instead of throwing a misleading empty-list `CycleDetectedError` |
+| `Fix` | Block `__proto__`, `constructor`, and `prototype` traversal in `substituteVariables` even when present as own JSON properties |
+| `15d5d0b` | Reject duplicate node IDs explicitly in `topologicalSort` instead of throwing a misleading empty-list `CycleDetectedError` |
 | `52f43d5` | Avoid redundant PUT requests and reset blank `titleInput` cleanly on inline title submit/Escape in `WorkflowEditorPage` (`resolveWorkflowTitleUpdate`) |
 | `29a1a87` | Clear stale `saveStatus`/`runState` reset timers across rapid actions & unmount, and stop run polling on terminal `401`/`403`/`404` responses in `WorkflowEditorPage` |
 | `9d20149` | Handle unavailable/rejected `navigator.clipboard` safely (`copyTextToClipboard`) and reset stale `copied`/`showRawJson` state & timers when switching nodes in `RightSidebar` |

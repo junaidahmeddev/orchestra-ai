@@ -259,4 +259,20 @@ describe("Integration Node Handler (handleIntegration)", () => {
       output: { result: "", output: "Fallback output value" },
     });
   });
+
+  it("should refuse to traverse __proto__, constructor, or prototype even when present as own JSON properties", () => {
+    const parsedJson = JSON.parse(
+      '{"__proto__": {"secret": "leak"}, "constructor": {"x": 1}, "nested": {"prototype": {"y": 2}}}'
+    ) as Record<string, unknown>;
+
+    expect(substituteVariables("A={{__proto__.secret}}", parsedJson)).toBe(
+      "A={{__proto__.secret}}"
+    );
+    expect(substituteVariables("B={{constructor.x}}", parsedJson)).toBe(
+      "B={{constructor.x}}"
+    );
+    expect(substituteVariables("C={{nested.prototype.y}}", parsedJson)).toBe(
+      "C={{nested.prototype.y}}"
+    );
+  });
 });
