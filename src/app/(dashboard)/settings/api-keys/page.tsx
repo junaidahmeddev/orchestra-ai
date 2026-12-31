@@ -19,6 +19,7 @@ import {
   LogOut,
   AlertTriangle,
 } from "lucide-react";
+import { readApiError } from "@/lib/apiError";
 
 interface StoredApiKey {
   id: string;
@@ -58,7 +59,7 @@ export default function ApiKeysSettingsPage() {
       setError(null);
       const res = await fetch("/api/api-keys");
       if (!res.ok) {
-        throw new Error("Failed to fetch API keys");
+        throw new Error(await readApiError(res, "Failed to fetch API keys"));
       }
       const data = await res.json();
       setKeys(data);
@@ -101,11 +102,11 @@ export default function ApiKeysSettingsPage() {
         }),
       });
 
-      const data = await res.json();
-
       if (!res.ok) {
-        throw new Error(data.error || "Failed to save API key");
+        throw new Error(await readApiError(res, "Failed to save API key"));
       }
+
+      await res.json().catch(() => null);
 
       setSuccessMessage(`Successfully saved encrypted ${provider} key!`);
       setApiKeyInput("");
@@ -131,8 +132,7 @@ export default function ApiKeysSettingsPage() {
       });
 
       if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error || "Failed to delete API key");
+        throw new Error(await readApiError(res, "Failed to delete API key"));
       }
 
       setSuccessMessage("API key deleted successfully.");

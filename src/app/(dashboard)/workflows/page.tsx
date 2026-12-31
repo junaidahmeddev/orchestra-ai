@@ -23,6 +23,7 @@ import {
   WorkflowTemplate,
   instantiateTemplateCanvas,
 } from "@/lib/templates";
+import { readApiError } from "@/lib/apiError";
 
 interface Workflow {
   id: string;
@@ -65,7 +66,7 @@ export default function WorkflowsListPage() {
       setError(null);
       const res = await fetch("/api/workflows");
       if (!res.ok) {
-        throw new Error("Failed to fetch workflows");
+        throw new Error(await readApiError(res, "Failed to fetch workflows"));
       }
       const data = await res.json();
       setWorkflows(data);
@@ -101,7 +102,7 @@ export default function WorkflowsListPage() {
       });
 
       if (!res.ok) {
-        throw new Error("Failed to create workflow");
+        throw new Error(await readApiError(res, "Failed to create workflow"));
       }
 
       const newWorkflow = await res.json();
@@ -132,7 +133,9 @@ export default function WorkflowsListPage() {
       });
 
       if (!res.ok) {
-        throw new Error("Failed to create workflow from template");
+        throw new Error(
+          await readApiError(res, "Failed to create workflow from template")
+        );
       }
 
       const newWorkflow = await res.json();
